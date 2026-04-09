@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hành Trình Toán Học: Chinh Phục Đạo Hàm</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX for Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap');
+        body { font-family: 'Nunito', sans-serif; user-select: none; }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        
+        .btn-option {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .btn-option:active { transform: translateY(1px); }
+        
+        /* Animations */
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-2px, 0, 0); } 20%, 80% { transform: translate3d(4px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-6px, 0, 0); } 40%, 60% { transform: translate3d(6px, 0, 0); } }
+        
+        .pop { animation: pop 0.4s ease-out forwards; }
+        @keyframes pop { 0% { transform: scale(0.9); opacity: 0; } 50% { transform: scale(1.05); } 100% { transform: scale(1); opacity: 1; } }
+
+        .correct-bg { background: linear-gradient(to right, #10b981, #059669) !important; color: white !important; border-color: transparent !important; }
+        .wrong-bg { background: linear-gradient(to right, #ef4444, #dc2626) !important; color: white !important; border-color: transparent !important; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-900 via-purple-800 to-pink-700 min-h-screen text-slate-800 flex items-center justify-center p-4">
+
+    <!-- Container chính của Game -->
+    <div id="game-container" class="w-full max-w-3xl glass-panel rounded-3xl p-6 sm:p-10 relative overflow-hidden text-white">
+        <!-- Vùng render nội dung sẽ được JS chèn vào đây -->
+    </div>
+
+    <script>
+        // --- DỮ LIỆU CÂU HỎI (20 câu Đạo Hàm: Định nghĩa, Ý nghĩa, Tính toán & Thực tế) ---
+        const questionsData = [
+            // Nhóm 1: Định nghĩa và Ý nghĩa (5 câu)
+            { level: "Cấp 1: Nền Tảng (Định Nghĩa)", q: "Đạo hàm của hàm số $y=f(x)$ tại điểm $x_0$ được tính bằng giới hạn nào?", a: "$\\lim_{x \\to x_0} \\frac{f(x) - f(x_0)}{x - x_0}$", options: ["$\\lim_{x \\to x_0} \\frac{f(x) + f(x_0)}{x - x_0}$", "$\\lim_{x \\to 0} \\frac{f(x) - f(x_0)}{x}$", "$\\lim_{x \\to x_0} \\frac{x - x_0}{f(x) - f(x_0)}$"] },
+            { level: "Cấp 1: Nền Tảng (Ý Nghĩa)", q: "Ý nghĩa hình học của đạo hàm: $f'(x_0)$ là gì?", a: "Hệ số góc của tiếp tuyến tại điểm có hoành độ $x_0$.", options: ["Tung độ của tiếp điểm tại $x_0$.", "Phương trình tiếp tuyến tại $x_0$.", "Giao điểm của đồ thị với trục hoành."] },
+            { level: "Cấp 1: Nền Tảng (Ý Nghĩa)", q: "Phương trình tiếp tuyến của đồ thị hàm số $y=f(x)$ tại điểm $M(x_0; y_0)$ là:", a: "$y = f'(x_0)(x - x_0) + y_0$", options: ["$y = f'(x_0)(x + x_0) + y_0$", "$y = f'(x_0)(x - x_0) - y_0$", "$y = f(x_0)(x - x_0) + y_0$"] },
+            { level: "Cấp 1: Nền Tảng (Ý Nghĩa)", q: "Nếu $s(t)$ là phương trình quãng đường của một vật, thì vận tốc tức thời $v(t)$ được tính bằng:", a: "$v(t) = s'(t)$", options: ["$v(t) = s(t) \\cdot t$", "$v(t) = s''(t)$", "$v(t) = \\frac{s(t)}{t}$"] },
+            { level: "Cấp 1: Nền Tảng (Ý Nghĩa)", q: "Mối liên hệ giữa gia tốc $a(t)$ và vận tốc $v(t)$ của một vật chuyển động là:", a: "$a(t) = v'(t)$", options: ["$a(t) = v(t)$", "$a(t) = \\int v(t) dt$", "$a(t) = v''(t)$"] },
+
+            // Nhóm 2: Công thức cơ bản (8 câu)
+            { level: "Cấp 2: Kỹ Năng (Công Thức)", q: "Đạo hàm của hàm số $f(x) = x^n$ ($n \\in \\mathbb{N}, n > 1$) là:", a: "$n x^{n-1}$", options: ["$x^{n-1}$", "$\\frac{x^{n+1}}{n+1}$", "$n x^{n+1}$"] },
+            { level: "Cấp 2: Kỹ Năng (Công Thức)", q: "Đạo hàm của hàm số $f(x) = \\frac{1}{x}$ ($x \\neq 0$) là:", a: "$-\\frac{1}{x^2}$", options: ["$\\frac{1}{x^2}$", "$\\ln|x|$", "$-\\frac{1}{x}$"] },
+            { level: "Cấp 2: Kỹ Năng (Công Thức)", q: "Đạo hàm của hàm số $f(x) = \\sqrt{x}$ ($x > 0$) là:", a: "$\\frac{1}{2\\sqrt{x}}$", options: ["$\\frac{1}{\\sqrt{x}}$", "$-\\frac{1}{2\\sqrt{x}}$", "$\\sqrt{x}$"] },
+            { level: "Cấp 2: Kỹ Năng (Công Thức)", q: "Đạo hàm của hàm số $f(x) = \\sin x$ là:", a: "$\\cos x$", options: ["$-\\cos x$", "$\\sin x$", "$-\\sin x$"] },
+            { level: "Cấp 2: Kỹ Năng (Công Thức)", q: "Đạo hàm của hàm số $f(x) = \\cos x$ là:", a: "$-\\sin x$", options: ["$\\sin x$", "$-\\cos x$", "$\\cos x$"] },
+            { level: "Cấp 2: Kỹ Năng (Công Thức)", q: "Đạo hàm của hàm số $f(x) = e^x$ là:", a: "$e^x$", options: ["$x e^{x-1}$", "$e^{-x}$", "$\\ln x$"] },
+            { level: "Cấp 2: Kỹ Năng (Công Thức)", q: "Đạo hàm của hàm số $f(x) = \\ln x$ ($x > 0$) là:", a: "$\\frac{1}{x}$", options: ["$-\\frac{1}{x^2}$", "$e^x$", "$\\frac{1}{x^2}$"] },
+            { level: "Cấp 2: Kỹ Năng (Công Thức)", q: "Quy tắc tính đạo hàm của một tích $(u \\cdot v)'$ bằng:", a: "$u'v + uv'$", options: ["$u' \\cdot v'$", "$u'v - uv'$", "$u' + v'$"] },
+
+            // Nhóm 3: Tính đạo hàm tại 1 điểm (3 câu)
+            { level: "Cấp 3: Vận Dụng (Tại 1 Điểm)", q: "Cho hàm số $f(x) = x^2$. Giá trị của $f'(2)$ là:", a: "$4$", options: ["$2$", "$0$", "$8$"] },
+            { level: "Cấp 3: Vận Dụng (Tại 1 Điểm)", q: "Hệ số góc của tiếp tuyến với đồ thị $y = x^3$ tại điểm có hoành độ $x_0 = 1$ là:", a: "$3$", options: ["$1$", "$2$", "$0$"] },
+            { level: "Cấp 3: Vận Dụng (Tại 1 Điểm)", q: "Cho hàm số $f(x) = \\sin x$. Giá trị của $f'(\\frac{\\pi}{2})$ là:", a: "$0$", options: ["$1$", "$-1$", "$\\frac{\\pi}{2}$"] },
+
+            // Nhóm 4: Tính toán nhẹ nhàng & Thực tế (4 câu)
+            { level: "Cấp 4: Thử Thách (Thực Tế & Tính Toán)", q: "Tính đạo hàm của hàm số đa thức: $f(x) = 2x^3 - 5x + 1$.", a: "$6x^2 - 5$", options: ["$6x^2 - 5x$", "$2x^2 - 5$", "$6x^2 + 1$"] },
+            { level: "Cấp 4: Thử Thách (Thực Tế & Tính Toán)", q: "Tính đạo hàm của hàm số hợp: $f(x) = e^{2x}$.", a: "$2e^{2x}$", options: ["$e^{2x}$", "$2x e^{2x-1}$", "$\\frac{1}{2}e^{2x}$"] },
+            { level: "Cấp 4: Thử Thách (Thực Tế & Tính Toán)", q: "Một vật chuyển động với phương trình $s(t) = t^2 + 3t$ (m). Vận tốc của vật tại thời điểm $t = 2$ giây là:", a: "$7$ m/s", options: ["$10$ m/s", "$5$ m/s", "$4$ m/s"] },
+            { level: "Cấp 4: Thử Thách (Thực Tế & Tính Toán)", q: "Chi phí sản xuất $x$ sản phẩm là $C(x) = x^2 + 10x$ (nghìn VNĐ). Chi phí biên (đạo hàm $C'(x)$) tại mức sản xuất $x = 10$ là:", a: "$30$", options: ["$20$", "$110$", "$200$"] },
+
+            // Nhóm 5: Đạo hàm hàm hợp & Thực tế mở rộng (5 câu)
+            { level: "Cấp 5: Cao Thủ (Hàm Hợp)", q: "Tính đạo hàm của hàm số $f(x) = (2x + 1)^3$.", a: "$6(2x + 1)^2$", options: ["$3(2x + 1)^2$", "$2(2x + 1)^2$", "$6(2x + 1)^3$"] },
+            { level: "Cấp 5: Cao Thủ (Hàm Hợp)", q: "Tính đạo hàm của hàm số $f(x) = \\sqrt{x^2 + 1}$.", a: "$\\frac{x}{\\sqrt{x^2 + 1}}$", options: ["$\\frac{1}{2\\sqrt{x^2 + 1}}$", "$\\frac{2x}{\\sqrt{x^2 + 1}}$", "$\\frac{x}{2\\sqrt{x^2 + 1}}$"] },
+            { level: "Cấp 5: Cao Thủ (Hàm Hợp)", q: "Tính đạo hàm của hàm số $f(x) = \\sin(3x - \\frac{\\pi}{4})$.", a: "$3\\cos(3x - \\frac{\\pi}{4})$", options: ["$\\cos(3x - \\frac{\\pi}{4})$", "$-3\\cos(3x - \\frac{\\pi}{4})$", "$3\\sin(3x - \\frac{\\pi}{4})$"] },
+            { level: "Cấp 5: Cao Thủ (Hàm Hợp)", q: "Tính đạo hàm của hàm số $f(x) = e^{x^2}$.", a: "$2x e^{x^2}$", options: ["$e^{x^2}$", "$x e^{x^2}$", "$2x e^x$"] },
+            { level: "Cấp 5: Cao Thủ (Thực Tế)", q: "Thể tích $V$ của một quả bóng cầu tăng theo bán kính $R$ với công thức $V(R) = \\frac{4}{3}\\pi R^3$. Tốc độ thay đổi của thể tích theo bán kính (đạo hàm $V'(R)$) tại $R = 2$ cm là:", a: "$16\\pi$", options: ["$8\\pi$", "$4\\pi$", "$\\frac{32}{3}\\pi$"] }
+        ];
+
+        // --- TRẠNG THÁI TRÒ CHƠI ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let lives = 3;
+        let isAnswering = false;
+
+        // Bộ sưu tập châm ngôn Toán học
+        const mathQuotes = [
+            { text: "Toán học là ngôn ngữ mà Thượng đế đã viết nên vũ trụ.", author: "Galileo Galilei" },
+            { text: "Bản chất của toán học nằm ở sự tự do của nó.", author: "Georg Cantor" },
+            { text: "Toán học không chỉ là những con số, phương trình hay thuật toán: nó là sự hiểu biết.", author: "William Paul Thurston" },
+            { text: "Trong toán học, nghệ thuật đề xuất một câu hỏi có giá trị cao hơn việc giải quyết nó.", author: "Georg Cantor" },
+            { text: "Một nhà toán học là một cỗ máy biến cà phê thành các định lý.", author: "Alfréd Rényi" },
+            { text: "Cái tinh túy của toán học không nằm ở việc làm cho những điều đơn giản thành phức tạp, mà là làm cho những điều phức tạp trở nên đơn giản.", author: "S. Gudder" }
+        ];
+
+        const container = document.getElementById('game-container');
+
+        // Tiện ích: Trộn mảng ngẫu nhiên
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // Tiện ích: Render Toán học
+        function renderMath() {
+            renderMathInElement(container, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false}
+                ],
+                throwOnError: false
+            });
+        }
+
+        // --- CÁC MÀN HÌNH ---
+
+        function showStartScreen() {
+            currentQuestionIndex = 0;
+            score = 0;
+            lives = 3;
+            
+            container.innerHTML = `
+                <div class="text-center pop flex flex-col items-center justify-center py-10">
+                    <div class="text-6xl mb-4">🏰</div>
+                    <h1 class="text-4xl sm:text-5xl font-black mb-4 tracking-tight drop-shadow-md">
+                        Hành Trình<br><span class="text-yellow-300">Đạo Hàm</span>
+                    </h1>
+                    <p class="text-lg text-indigo-100 mb-8 max-w-md mx-auto">
+                        Vương quốc Toán Học đang bị xâm lăng! Hãy trả lời đúng ${questionsData.length} thử thách về Đạo Hàm từ mức độ Cơ Bản đến Vận Dụng để bảo vệ vương quốc.
+                    </p>
+                    
+                    <div class="flex gap-4 mb-8 text-lg font-bold">
+                        <div class="bg-white/20 px-4 py-2 rounded-xl">❤️ 3 Mạng</div>
+                        <div class="bg-white/20 px-4 py-2 rounded-xl">⚔️ ${questionsData.length} Cửa ải</div>
+                    </div>
+
+                    <button onclick="startGame()" class="bg-gradient-to-r from-yellow-400 to-yellow-500 text-yellow-900 font-black text-2xl py-4 px-12 rounded-full hover:scale-105 transition-transform shadow-[0_0_20px_rgba(250,204,21,0.5)]">
+                        BẮT ĐẦU CHIẾN ĐẤU
+                    </button>
+                </div>
+            `;
+            renderMath();
+        }
+
+        function startGame() {
+            showQuestion();
+        }
+
+        function showQuestion() {
+            isAnswering = false;
+            if (currentQuestionIndex >= questionsData.length) {
+                showVictoryScreen();
+                return;
+            }
+
+            const qData = questionsData[currentQuestionIndex];
+            const allOptions = shuffleArray([qData.a, ...qData.options]);
+            
+            const progressPct = (currentQuestionIndex / questionsData.length) * 100;
+
+            container.innerHTML = `
+                <div class="fade-in">
+                    <!-- Header: Stats -->
+                    <div class="flex justify-between items-center mb-6 text-lg sm:text-xl font-bold bg-black/20 p-3 rounded-2xl">
+                        <div class="flex items-center gap-2">
+                            <span class="text-2xl">🪙</span> ${score}
+                        </div>
+                        <div class="text-center text-sm sm:text-base text-yellow-200 uppercase tracking-widest font-black">
+                            ${qData.level}
+                        </div>
+                        <div class="flex items-center gap-1">
+                            ${'❤️'.repeat(lives)}${'🖤'.repeat(3 - lives)}
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-black/30 h-3 rounded-full mb-8 overflow-hidden">
+                        <div class="bg-gradient-to-r from-green-400 to-emerald-500 h-full transition-all duration-500" style="width: ${progressPct}%"></div>
+                    </div>
+
+                    <!-- Question -->
+                    <div class="bg-white text-slate-800 rounded-3xl p-6 sm:p-8 mb-8 shadow-xl relative text-center min-h-[120px] flex items-center justify-center">
+                        <div class="absolute -top-5 left-1/2 -translate-x-1/2 bg-indigo-600 text-white px-4 py-1 rounded-full text-sm font-bold shadow-md border-2 border-white">
+                            Câu ${currentQuestionIndex + 1} / ${questionsData.length}
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-bold leading-relaxed">${qData.q}</h2>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="options-container">
+                        ${allOptions.map((opt, idx) => `
+                            <button onclick="handleAnswer(this, '${opt.replace(/'/g, "\\'")}', '${qData.a.replace(/'/g, "\\'")}')" 
+                                class="btn-option bg-white/10 hover:bg-white/20 border border-white/30 text-white rounded-2xl p-4 sm:p-5 text-lg sm:text-xl font-semibold text-center break-words flex items-center justify-center min-h-[80px]">
+                                ${opt}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            renderMath();
+        }
+
+        function handleAnswer(btnElement, selectedOpt, correctOpt) {
+            if (isAnswering) return;
+            isAnswering = true;
+
+            const isCorrect = selectedOpt === correctOpt;
+
+            // Highlight buttons
+            const buttons = document.querySelectorAll('.btn-option');
+            buttons.forEach(btn => {
+                btn.style.pointerEvents = 'none'; // Disable clicks
+                // Re-render math context from button text to compare properly if needed, but direct text compare works since we passed raw string
+                if (btn.innerText.trim() === correctOpt.replace(/\$/g, '').trim() || btn.innerHTML.includes(correctOpt)) {
+                    // Try to guess the right button. It's better to check the onclick text
+                }
+            });
+
+            if (isCorrect) {
+                btnElement.classList.add('correct-bg', 'pop');
+                score += 100;
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    showQuestion();
+                }, 1200);
+            } else {
+                btnElement.classList.add('wrong-bg', 'shake');
+                lives--;
+                
+                // Find and highlight correct answer
+                buttons.forEach(btn => {
+                    if (btn.getAttribute('onclick').includes(`'${correctOpt.replace(/'/g, "\\'")}'`)) {
+                        btn.classList.add('correct-bg');
+                    }
+                });
+
+                setTimeout(() => {
+                    if (lives <= 0) {
+                        showGameOverScreen();
+                    } else {
+                        currentQuestionIndex++;
+                        showQuestion();
+                    }
+                }, 2000);
+            }
+        }
+
+        function showGameOverScreen() {
+            const quote = mathQuotes[Math.floor(Math.random() * mathQuotes.length)];
+            container.innerHTML = `
+                <div class="text-center fade-in py-10 flex flex-col items-center">
+                    <div class="text-7xl mb-4">💔</div>
+                    <h1 class="text-4xl sm:text-5xl font-black mb-2 text-red-300">THẤT BẠI!</h1>
+                    <p class="text-xl mb-6">Bạn đã hết sinh lực tại câu số ${currentQuestionIndex + 1}.</p>
+                    
+                    <div class="bg-black/20 rounded-2xl p-6 mb-8 w-full max-w-sm">
+                        <div class="text-sm text-indigo-200 uppercase tracking-widest mb-1">Điểm số thu thập</div>
+                        <div class="text-5xl font-black text-yellow-400">🪙 ${score}</div>
+                    </div>
+
+                    <button onclick="showStartScreen()" class="bg-white text-indigo-900 font-bold text-xl py-3 px-10 rounded-full hover:bg-gray-100 transition-colors shadow-lg mb-8">
+                        Chơi Lại Từ Đầu
+                    </button>
+
+                    <div class="italic text-indigo-200/90 max-w-md mx-auto text-sm sm:text-base border-t border-indigo-300/30 pt-5 mt-2">
+                        "${quote.text}" <br>
+                        <span class="font-semibold text-yellow-300/90 mt-2 inline-block">~ ${quote.author} ~</span>
+                    </div>
+                </div>
+            `;
+            renderMath();
+        }
+
+        function showVictoryScreen() {
+            const quote = mathQuotes[Math.floor(Math.random() * mathQuotes.length)];
+            container.innerHTML = `
+                <div class="text-center pop py-10 flex flex-col items-center">
+                    <div class="text-7xl mb-4">👑</div>
+                    <h1 class="text-4xl sm:text-5xl font-black mb-2 text-yellow-300">CHIẾN THẮNG!</h1>
+                    <p class="text-xl mb-6 text-indigo-100">Bạn đã vượt qua toàn bộ ${questionsData.length} thử thách và giải cứu Vương Quốc!</p>
+                    
+                    <div class="bg-white/20 rounded-3xl p-8 mb-8 w-full max-w-sm border border-yellow-300/50 shadow-[0_0_30px_rgba(250,204,21,0.2)]">
+                        <div class="text-sm text-indigo-100 uppercase tracking-widest mb-2">Tổng điểm kỷ lục</div>
+                        <div class="text-6xl font-black text-yellow-400 drop-shadow-lg mb-4">🪙 ${score}</div>
+                        <div class="text-lg font-bold">Mạng còn lại: ${'❤️'.repeat(lives)}</div>
+                    </div>
+
+                    <button onclick="showStartScreen()" class="bg-gradient-to-r from-green-400 to-emerald-500 text-white font-bold text-xl py-3 px-10 rounded-full hover:scale-105 transition-transform shadow-lg mb-8">
+                        Chơi Lại Lần Nữa
+                    </button>
+
+                    <div class="italic text-indigo-200/90 max-w-md mx-auto text-sm sm:text-base border-t border-indigo-300/30 pt-5 mt-2">
+                        "${quote.text}" <br>
+                        <span class="font-semibold text-yellow-300/90 mt-2 inline-block">~ ${quote.author} ~</span>
+                    </div>
+                </div>
+            `;
+            renderMath();
+        }
+
+        // Bắt đầu game khi load xong
+        window.onload = showStartScreen;
+    </script>
+</body>
+</html>
